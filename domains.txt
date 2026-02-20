@@ -1,0 +1,66 @@
+# LUCA Domain Whitelist
+# One domain per line. # for comments. Restart container after changes.
+
+# Claude API (required)
+api.anthropic.com
+statsig.anthropic.com
+
+# GitHub (required for git push, PR creation)
+github.com
+api.github.com
+
+# npm registry (if agent runs npm install)
+registry.npmjs.org
+
+# Telegram notifications (remove if unused)
+api.telegram.org
+
+# --- Documentation & reference ---
+
+# MDN / Mozilla
+developer.mozilla.org
+
+# Node.js
+nodejs.org
+
+# Bun
+bun.sh
+
+# TypeScript
+www.typescriptlang.org
+
+# React
+react.dev
+
+# Next.js / Vercel
+nextjs.org
+vercel.com
+
+# Tailwind CSS
+tailwindcss.com
+
+# Prisma
+www.prisma.io
+
+# Drizzle ORM
+orm.drizzle.team
+
+# Astro
+astro.build
+docs.astro.build
+
+# Phosphor Icons
+phosphoricons.com
+
+# Playwright
+playwright.dev
+
+# Vite
+vite.dev
+
+# ESLint
+eslint.org
+
+# --- AI/LLM docs ---
+docs.anthropic.com
+platform.openai.com

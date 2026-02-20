@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: luca-postgres
+    profiles: ["db"]
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-luca-dev-db}
+      POSTGRES_USER: ${POSTGRES_USER:-devuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devuser} -d ${POSTGRES_DB:-luca-dev-db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+    restart: unless-stopped
+
+    networks:
+      - agents
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: claude-orchestrator
+
+    volumes:
+      - ./data:/app/data                       # Task database
+      - ./workspace:/workspace                 # Git repository
+      - ./specs:/specs:ro                      # Feature specs
+      # /home/app writability provided by tmpfs (git/gh config recreated from GITHUB_TOKEN on each start)
+      - ./domains.txt:/app/domains.txt:ro              # Domain whitelist
+
+    environment:
+      WORKSPACE_PATH: /workspace
+      SPECS_PATH: /specs
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      REPO_NAME: ${REPO_NAME}
+      API_TOKEN: ${API_TOKEN}
+      API_PORT: "4000"
+      DATA_PATH: /app/data
+      TG_TOKEN: ${TG_TOKEN:-}
+      TG_CHAT_ID: ${TG_CHAT_ID:-}
+      CONTAINER_SUBNET: "172.28.0.0/24"
+      DATABASE_URL: "${DATABASE_URL:-}"
+      VERBOSE_AGENT_LOGS: "${VERBOSE_AGENT_LOGS:-0}"
+      CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}"
+      DOCKER_HOSTS: "${DOCKER_HOSTS:-}"          # Comma-separated container names to resolve via Docker DNS
+
+    ports:
+      - "127.0.0.1:4000:4000"  # Localhost only — not exposed to LAN
+
+    restart: unless-stopped
+
+    # For headless systems, ensure no TTY
+    stdin_open: false
+    tty: false
+
+    # --- Container hardening ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+      - /home/app:size=128m,uid=1000,gid=1000
+      - /home/app-agent:size=64m,uid=1000,gid=1000
+    mem_limit: 4g
+    cpus: 2
+    pids_limit: 256
+
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+    networks:
+      - agents
+
+volumes:
+  postgres-data:
+
+networks:
+  agents:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
