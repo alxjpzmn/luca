@@ -2,6 +2,8 @@
 
 A sequential task orchestrator that runs Claude Code agents in Docker. Drop a feature spec into `specs/` and LUCA automatically picks it up, spawns a Claude agent that implements the feature, commits, pushes, and opens a pull request. When reviewers request changes, LUCA automatically detects the feedback and spawns a new agent to address it.
 
+![LUCA](luca-screenshot.png)
+
 ## Quick Start
 
 ```bash
